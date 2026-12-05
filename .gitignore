@@ -1,7 +1,9 @@
 .env
-   __pycache__/
-   *.pyc
-   .venv/
+__pycache__/
+*.pyc
+.venv/
+.vscode/
+app/static/dashboard/
 node_modules/
 
 docs
