@@ -38,9 +38,7 @@ ANCHOR_AUTHOR_EMAIL = "anchor-bot@users.noreply.github.com"
 
 def _publish(ots_path: Path, token: str) -> str | None:
     message = (
-        f"Timestamp upgrade: {datetime.now(timezone.utc).isoformat()}
-
-"
+        f"Timestamp upgrade: {datetime.now(timezone.utc).isoformat()}\n\n"
         f"Pushed by scripts/upgrade_timestamps.py for {ots_path.name}."
     )
     return publish_files(
