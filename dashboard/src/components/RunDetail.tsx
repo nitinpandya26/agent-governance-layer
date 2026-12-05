@@ -35,8 +35,11 @@ export default function RunDetail() {
   const decisionEvent = trace.find((e) => e.event_type === "agent_decision");
   const policyEvent = trace.find((e) => e.event_type === "policy_check");
   const policyResult = policyEvent?.payload.result as
-    | { outcome: string; deny_reasons: { policy: string; message: string }[]; escalate_reasons: { policy: string; message: string }[] }
+    | { outcome: string; deny_reasons?: { policy: string; message: string }[]; escalate_reasons?: { policy: string; message: string }[] }
     | undefined;
+
+  // Either list can be absent on a stored record; one partial row must not blank the page.
+  const reasons = [...(policyResult?.deny_reasons ?? []), ...(policyResult?.escalate_reasons ?? [])];
 
   return (
     <div className="panel">
@@ -91,9 +94,9 @@ export default function RunDetail() {
         </div>
       )}
 
-      {policyResult && [...policyResult.deny_reasons, ...policyResult.escalate_reasons].length > 0 && (
+      {reasons.length > 0 && (
         <div className="reasons-box">
-          {[...policyResult.deny_reasons, ...policyResult.escalate_reasons].map((reason, i) => (
+          {reasons.map((reason, i) => (
             <div key={i} className="reason-line">
               <code>{reason.policy}</code> {reason.message}
             </div>

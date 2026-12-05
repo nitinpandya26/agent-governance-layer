@@ -17,6 +17,13 @@
   --red-fg: #9a2c23;
   --amber-bg: #fdefd9;
   --amber-fg: #96650f;
+
+  /* Status palette (dataviz skill references/palette.md) - fixed, never
+     themed, never reused for a categorical series. */
+  --status-good: #0ca30c;
+  --status-warning: #fab219;
+  --status-serious: #ec835a;
+  --status-critical: #d03b3b;
 }
 
 * {
@@ -126,6 +133,8 @@ a:hover {
   display: flex;
   justify-content: space-between;
   margin-bottom: 0.9rem;
+  flex-wrap: wrap;
+  gap: 0.6rem;
 }
 .filter-group {
   display: inline-flex;
@@ -323,6 +332,7 @@ a:hover {
   gap: 0.9rem;
 }
 .trace-item {
+  min-width: 0;
   border-left: 3px solid var(--line);
   padding-left: 0.9rem;
 }
@@ -411,4 +421,70 @@ a:hover {
 }
 .legend-total {
   background: var(--ink);
+}
+
+/* ---------- runs scatter (RunsChart) ---------- */
+.chart-wrap {
+  position: relative;
+}
+.runs-scatter {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.axis-title {
+  font-size: 10px;
+  fill: var(--muted);
+}
+.scatter-point {
+  cursor: pointer;
+  outline: none;
+}
+.scatter-point:focus-visible circle:not(.hit-target) {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+.hit-target {
+  fill: transparent;
+}
+.scatter-tooltip {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 14px));
+  background: var(--ink);
+  color: #fff;
+  border-radius: 8px;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  min-width: 170px;
+  pointer-events: none;
+  box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.45);
+  z-index: 5;
+}
+.tooltip-value {
+  font-weight: 700;
+  font-size: 0.92rem;
+  margin-bottom: 0.15rem;
+}
+.tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.tooltip-row.muted {
+  color: #c7c9cf;
+}
+.tooltip-key {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.legend-ring {
+  background: transparent;
+  border: 2px solid var(--ink-soft);
+  border-radius: 50%;
+  width: 8px;
+  height: 8px;
 }

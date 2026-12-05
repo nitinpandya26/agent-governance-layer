@@ -1,5 +1,5 @@
 import { NavLink, Route, Routes } from "react-router-dom";
-import RunsTable from "./components/RunsTable";
+import RunsPage from "./components/RunsPage";
 import RunDetail from "./components/RunDetail";
 import OverrideTrend from "./components/OverrideTrend";
 
@@ -29,7 +29,7 @@ export default function App() {
 
       <main className="content">
         <Routes>
-          <Route path="/" element={<RunsTable />} />
+          <Route path="/" element={<RunsPage />} />
           <Route path="/runs/:runId" element={<RunDetail />} />
           <Route path="/trend" element={<OverrideTrend />} />
         </Routes>
