@@ -1,3 +1,4 @@
+import os
 import sys
 from pathlib import Path
 from uuid import UUID
@@ -11,16 +12,19 @@ from fastapi.templating import Jinja2Templates
 
 from agent.graph import build_graph
 from agent.tools import CUSTOMERS
+from app import analytics, auth
 from app.api import router as api_router
 from audit.logger import get_trace, list_escalations, list_runs, resolve_escalation, verify_chain
 
 APP_DIR = Path(__file__).resolve().parent
 DASHBOARD_DIST = APP_DIR / "static" / "dashboard"
 
-app = FastAPI(title="Agent Governance Layer")
+# Interactive API docs are off: they are not part of the public demo.
+app = FastAPI(title="Agent Governance Layer", docs_url=None, redoc_url=None, openapi_url=None)
 templates = Jinja2Templates(directory=str(APP_DIR / "templates"))
 app.mount("/static", StaticFiles(directory=str(APP_DIR / "static")), name="static")
 app.include_router(api_router)
+auth.install(app)
 
 graph = build_graph()
 
@@ -42,6 +46,25 @@ def dashboard_spa(_path: str = ""):
 
 
 @app.get("/")
+def landing(request: Request):
+    # LANDING_ARTICLES: "Title|https://url" entries separated by ";"
+    articles = [a.split("|", 1) for a in os.getenv("LANDING_ARTICLES", "").split(";") if "|" in a]
+    return templates.TemplateResponse(
+        request, "landing.html", {"video_url": os.getenv("VIDEO_URL"), "articles": articles}
+    )
+
+
+@app.get("/healthz")
+def healthz():
+    return {"status": "ok"}
+
+
+@app.get("/admin/analytics")
+def admin_analytics(request: Request):
+    return templates.TemplateResponse(request, "analytics.html", analytics.summary())
+
+
+@app.get("/runs")
 def home(request: Request):
     runs = list_runs()
     return templates.TemplateResponse(

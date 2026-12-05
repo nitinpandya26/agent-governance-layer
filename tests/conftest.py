@@ -9,6 +9,13 @@ from audit.logger import get_connection
 
 
 @pytest.fixture(autouse=True)
+def disable_auth(monkeypatch):
+    """Most tests exercise app behaviour, not sign-in; test_auth.py turns it back on."""
+    monkeypatch.setenv("AUTH_DISABLED", "true")
+    monkeypatch.delenv("RENDER", raising=False)
+
+
+@pytest.fixture(autouse=True)
 def redirect_anchor_file(tmp_path, monkeypatch):
     """Every test in this suite that reaches finalize_run() (directly, or via
     the full /requests HTTP flow in tests/integration/test_app_endpoints.py)

@@ -22,9 +22,11 @@
     </div>
     <div style="display:flex; align-items:center; gap:0.7rem; flex-shrink:0;">
       <a href="/runs/{{ run.id }}" class="btn-outline btn-small">View trace</a>
+      {% if request.state.user and request.state.user.is_admin %}
       <form method="post" action="/escalations/{{ run.id }}/resolve" data-resolve-form>
         <button type="submit" class="resolve-btn">Resolve</button>
       </form>
+      {% endif %}
     </div>
   </div>
   {% endfor %}

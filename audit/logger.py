@@ -31,6 +31,10 @@ TIMESTAMPS_DIR = Path(__file__).resolve().parent / "timestamps"
 
 
 def get_connection():
+    """DATABASE_URL for a hosted database, else the docker-compose Postgres."""
+    url = os.getenv("DATABASE_URL")
+    if url:
+        return psycopg2.connect(url)
     return psycopg2.connect(
         host="localhost",
         port=5432,

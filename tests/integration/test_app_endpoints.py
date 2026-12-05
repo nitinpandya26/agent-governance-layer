@@ -167,20 +167,14 @@ def test_memo_with_html_is_escaped_in_run_detail(monkeypatch, cleanup_runs):
     assert "<script>alert(1)</script>" not in detail.text
     assert "&lt;script&gt;" in detail.text
 
-
-def test_unauthenticated_access_exposes_full_pii_and_balances(cleanup_runs, monkeypatch):
-    """Security finding, confirmed live: there is no authentication anywhere
-    in app/main.py or app/api.py. Any caller who can reach this port can read
-    every customer's name and account balance embedded in every run's trace,
-    and can resolve escalations, with zero credentials."""
+def test_unauthenticated_access_is_refused(monkeypatch, cleanup_runs):
+    """Phase 3 recorded that anyone reaching the port could read balances and
+    resolve escalations. With sign-in on, neither works without a session."""
     _mock_llm(monkeypatch, decision="approve", confidence=0.95)
-    resp = _submit(amount=100, country="Canada", requester="cust_004")  # high balance customer
-    run_id = _run_id_from_redirect(resp)
+    run_id = _run_id_from_redirect(_submit(amount=50000, requester="cust_004"))
     cleanup_runs.append(run_id)
 
-    trace = client.get(f"/api/runs/{run_id}").json()["trace"]
-    tool_call_payloads = [e["payload"] for e in trace if e["event_type"] == "tool_call"]
-    balances_exposed = any(
-        p.get("result", {}).get("balance") == 250000 for p in tool_call_payloads
-    )
-    assert balances_exposed  # no auth header, no API key - this just works
+    monkeypatch.setenv("AUTH_DISABLED", "false")
+    assert client.get(f"/api/runs/{run_id}").status_code == 401
+    assert client.post(f"/escalations/{run_id}/resolve").status_code == 401
+    assert _submit().status_code == 401

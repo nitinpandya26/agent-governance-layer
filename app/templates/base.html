@@ -47,12 +47,13 @@
     }
     .app-header .app-title{font-size:1.4rem; font-weight:700;}
     .app-header .app-sub{font-size:0.85rem; color:var(--muted); margin:0;}
-    .app-nav{display:flex; gap:1.4rem; font-size:0.92rem;}
-    .app-nav a{color:var(--plum-mid); font-weight:600; text-decoration:none; padding-bottom:0.2rem; border-bottom:2px solid transparent; transition:border-color .15s ease, color .15s ease;}
+    .app-nav{display:flex; flex-wrap:wrap; gap:0.6rem 1.4rem; font-size:0.92rem;}
+    .app-nav a{white-space:nowrap; color:var(--plum-mid); font-weight:600; text-decoration:none; padding-bottom:0.2rem; border-bottom:2px solid transparent; transition:border-color .15s ease, color .15s ease;}
     .app-nav a:hover{color:var(--plum);}
     .app-nav a.current{color:var(--marigold-deep); border-bottom-color:var(--marigold-deep);}
 
     /* ---------- buttons ---------- */
+    .btn{display:inline-block; text-align:center;}
     button, .btn, input[type="submit"]{
       font-family:inherit; font-size:0.9rem; font-weight:700; cursor:pointer;
       border:none; border-radius:10px; padding:0.65rem 1.4rem;
@@ -178,10 +179,14 @@
         <p class="app-sub">Payment approval agent &mdash; audit trail viewer</p>
       </div>
       <nav class="app-nav">
-        <a href="/">Runs</a>
-        <a href="/requests/new">Submit request</a>
+        {% set user = request.state.user %}
+        <a href="/">Home</a>
+        <a href="/runs">Runs</a>
+        {% if user and user.is_admin %}<a href="/requests/new">Submit request</a>{% endif %}
         <a href="/escalations">Escalations</a>
         <a href="/dashboard">Dashboard</a>
+        {% if user and user.is_admin %}<a href="/admin/analytics">Visitors</a>{% endif %}
+        {% if user %}<a href="/logout">Sign out</a>{% else %}<a href="/login">Sign in</a>{% endif %}
       </nav>
     </header>
     {% block content %}{% endblock %}

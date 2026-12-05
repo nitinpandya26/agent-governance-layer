@@ -15,6 +15,7 @@ disposable synthetic customers / requests).
 """
 import argparse
 import asyncio
+import os
 import random
 import statistics
 import sys
@@ -55,6 +56,8 @@ class _FakeStructuredLLM:
 
 
 def _install_fake_llm():
+    os.environ["AUTH_DISABLED"] = "true"  # in-process load test, no sign-in
+
     import time as _time
 
     class _Sleepy(_FakeStructuredLLM):
@@ -140,7 +143,7 @@ async def virtual_user(user_idx: int, client: httpx.AsyncClient, requests_per_us
         elif op == "home":
             start = time.perf_counter()
             try:
-                resp = await client.get("/")
+                resp = await client.get("/runs")
                 elapsed = time.perf_counter() - start
                 await stats.record("home", elapsed, resp.status_code)
             except Exception:

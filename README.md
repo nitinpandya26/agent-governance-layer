@@ -37,11 +37,10 @@ logged side by side. A small web UI (FastAPI + Jinja) lets you browse every
 run's full trace, verify its hash chain, and work an escalation queue of
 runs waiting on human review.
 
-**Current status:** Phases 1-3 complete and running locally end to end: core
-agent loop, hash-chained audit trail with external anchors (git and
-OpenTimestamps), OPA policy gate with escalation queue, and the React review
-dashboard. Not yet deployed, and there is **no authentication** anywhere in the
-app, so don't expose it to a network you don't trust.
+**Current status:** Phases 1-3 complete. Phase 4 is code-complete: Google
+sign-in (view-only for visitors, actions for admins), visitor analytics, a
+landing page and a single-container deployment. See [DEPLOY.md](DEPLOY.md). No
+live link yet.
 
 ## Scope: what this governs, and what it doesn't
 
@@ -246,8 +245,9 @@ uv run py tests/run_all.py    # runs all requests through the agent + policy gat
 # and served by the same FastAPI app - build it once before first run:
 cd dashboard && npm install && npm run build && cd ..
 
+# Sign-in is required unless .env has AUTH_DISABLED=true (see .env.example)
 uv run py -m uvicorn app.main:app --reload
-# Runs list + escalation queue (Jinja UI): http://localhost:8000
+# Landing page: http://localhost:8000   Runs list: http://localhost:8000/runs
 # Decision review dashboard (React):       http://localhost:8000/dashboard
 \`\`\`
 

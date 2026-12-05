@@ -33,6 +33,10 @@ def _policy_version() -> str:
     since the last commit's SHA would otherwise misrepresent what actually
     ran."""
     repo_root = Path(__file__).resolve().parent.parent
+    # The deployed container has no .git; Render supplies the deployed commit.
+    deployed = os.getenv("RENDER_GIT_COMMIT")
+    if deployed:
+        return f"deploy:{deployed}"
     try:
         dirty = subprocess.run(
             ["git", "status", "--porcelain", "--", "policies"],
