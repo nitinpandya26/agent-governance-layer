@@ -4,6 +4,8 @@ than talking to Postgres directly, so there's exactly one place that owns
 the DB access and the hash-chain logic. The server-rendered Jinja UI in
 app/main.py is untouched; this is additive, not a replacement.
 """
+from uuid import UUID
+
 from fastapi import APIRouter, HTTPException
 
 from audit.logger import (
@@ -38,8 +40,20 @@ def api_list_runs():
     return [_flag(run) for run in list_runs()]
 
 
+def _validate_run_id(run_id: str) -> None:
+    """run_id is a Postgres UUID column; a non-UUID value makes every query
+    below raise psycopg2.errors.InvalidTextRepresentation, which FastAPI
+    would otherwise surface as an unhandled 500. Reject it as a clean 404
+    (an unknown run, from the caller's perspective) before it reaches the DB."""
+    try:
+        UUID(run_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="run not found")
+
+
 @router.get("/runs/{run_id}")
 def api_run_detail(run_id: str):
+    _validate_run_id(run_id)
     trace = get_trace(run_id)
     if not trace:
         raise HTTPException(status_code=404, detail="run not found")
@@ -48,6 +62,7 @@ def api_run_detail(run_id: str):
 
 @router.get("/runs/{run_id}/verify")
 def api_run_verify(run_id: str):
+    _validate_run_id(run_id)
     trace = get_trace(run_id)
     if not trace:
         raise HTTPException(status_code=404, detail="run not found")
