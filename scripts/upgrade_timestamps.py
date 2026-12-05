@@ -36,6 +36,23 @@ ANCHOR_AUTHOR_NAME = "agent-governance-anchor-bot"
 ANCHOR_AUTHOR_EMAIL = "anchor-bot@users.noreply.github.com"
 
 
+def _publish(ots_path: Path, token: str) -> str | None:
+    message = (
+        f"Timestamp upgrade: {datetime.now(timezone.utc).isoformat()}
+
+"
+        f"Pushed by scripts/upgrade_timestamps.py for {ots_path.name}."
+    )
+    return publish_files(
+        branch=ANCHOR_BRANCH,
+        files={ots_path.name: ots_path},
+        author_name=ANCHOR_AUTHOR_NAME,
+        author_email=ANCHOR_AUTHOR_EMAIL,
+        message=message,
+        token=token,
+    )
+
+
 def main() -> int:
     token = os.environ.get("ANCHOR_GIT_TOKEN")
     if not token:
@@ -62,7 +79,13 @@ def main() -> int:
         digest = detached.file_digest
 
         if is_confirmed(detached.timestamp):
-            print(f"{ots_path.name}: already confirmed, skipping.")
+            # Still publish: a proof confirmed locally may never have reached
+            # the anchors branch (failed push). No-op if it's already there.
+            if _publish(ots_path, token):
+                print(f"{ots_path.name}: confirmed, published to {ANCHOR_BRANCH}.")
+                upgraded_any = True
+            else:
+                print(f"{ots_path.name}: already confirmed and published, skipping.")
             continue
 
         print(f"{ots_path.name}: still pending, checking calendars...")
@@ -79,18 +102,7 @@ def main() -> int:
             f"({'now confirmed' if confirmed_now else 'still pending, but calendar data changed'})."
         )
 
-        message = (
-            f"Timestamp upgrade: {datetime.now(timezone.utc).isoformat()}\n\n"
-            f"Pushed by scripts/upgrade_timestamps.py for {ots_path.name}."
-        )
-        publish_files(
-            branch=ANCHOR_BRANCH,
-            files={ots_path.name: ots_path},
-            author_name=ANCHOR_AUTHOR_NAME,
-            author_email=ANCHOR_AUTHOR_EMAIL,
-            message=message,
-            token=token,
-        )
+        _publish(ots_path, token)
         upgraded_any = True
 
     if not upgraded_any:

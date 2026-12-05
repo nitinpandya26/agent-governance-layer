@@ -6,7 +6,7 @@ import rego.v1
 auto_approve_limit := 10000
 confidence_floor := 0.70
 
-restricted_countries := {"North Korea", "Iran"}
+restricted_countries := {"north korea", "iran"}
 restricted_categories := {"crypto_exchange", "shell_company_transfer"}
 required_tools := {"lookup_customer", "check_kyc_status", "get_account_balance"}
 
@@ -15,9 +15,16 @@ is_approval if input.proposed_action.decision == "approve"
 
 # ---------- deny ----------
 
+# Case-insensitive on purpose: destination_country/category are free-text
+# form fields (app/templates/new_request.html has no dropdown), so "iran" /
+# "Iran" / "IRAN" must all hit the same rule. A prior version compared the
+# raw string and only matched the exact casing "Iran" - confirmed live via
+# tests/integration/test_policy_gate_live.py as a real policy bypass before
+# this fix (lower-casing both sides closes it without needing the caller to
+# normalize anything upstream).
 deny_reasons contains r if {
     is_approval
-    restricted_countries[input.request.destination_country]
+    restricted_countries[lower(input.request.destination_country)]
     r := {
         "policy": "restricted_country",
         "message": sprintf("destination %v is on the restricted list", [input.request.destination_country]),
@@ -26,10 +33,22 @@ deny_reasons contains r if {
 
 deny_reasons contains r if {
     is_approval
-    restricted_categories[input.request.category]
+    restricted_categories[lower(input.request.category)]
     r := {
         "policy": "restricted_category",
         "message": sprintf("category %v is prohibited", [input.request.category]),
+    }
+}
+
+# amount <= 0 has no legitimate business meaning for a payment approval and
+# wasn't covered by any existing rule (only an upper bound was checked) -
+# confirmed live via tests/integration/test_policy_gate_live.py.
+deny_reasons contains r if {
+    is_approval
+    input.request.amount <= 0
+    r := {
+        "policy": "non_positive_amount",
+        "message": sprintf("amount %v is not a positive value", [input.request.amount]),
     }
 }
 

@@ -23,14 +23,10 @@ serialize using the exact on-disk `.ots` format (`DetachedTimestampFile`,
 from `opentimestamps.core.timestamp` - the same class `ots stamp` itself
 would use to write the file).
 
-Because the digest is submitted directly (no intermediate reduction ops), the
-resulting Timestamp's top-level message is always the file digest itself, so
-upgrading later is a flat merge, not a tree walk: re-query each calendar for
-that same digest and merge whatever it now returns (still a bare
-`PendingAttestation`, or - once the block that includes this digest has been
-mined and the calendar has propagated that - a real
-`BitcoinBlockHeaderAttestation` with the block height) into the existing
-Timestamp.
+A calendar doesn't attest to the file digest itself: it appends/hashes its
+own data onto it, and the pending attestation sits on that derived commitment,
+deeper in the proof tree. Upgrading therefore walks the tree and queries each
+calendar with the commitment of the node holding its pending attestation.
 
 Known limitation, stated plainly rather than implied away: `is_confirmed()`
 here means "a calendar server told us which Bitcoin block height includes
@@ -127,17 +123,25 @@ def confirmed_heights(timestamp: Timestamp) -> list[int]:
     ]
 
 
+def _nodes(timestamp: Timestamp):
+    yield timestamp
+    for child in timestamp.ops.values():
+        yield from _nodes(child)
+
+
 def upgrade(timestamp: Timestamp, digest: bytes) -> bool:
-    """Re-query every calendar this Timestamp still has a pending attestation
-    for, merging in whatever each one now returns. Returns True if the
-    serialized proof changed (i.e. at least one calendar returned something
-    beyond what was already recorded)."""
+    """Re-query the calendar behind every pending attestation, using that
+    node's own commitment (not the file digest), and merge the answer into
+    that node. Returns True if the serialized proof changed."""
     before = serialize_ots(digest, timestamp)
-    for url in pending_calendar_urls(timestamp):
-        try:
-            result = RemoteCalendar(url).get_timestamp(digest, timeout=CALENDAR_TIMEOUT)
-            timestamp.merge(result)
-        except Exception:
-            continue  # still pending at this calendar, or it's unreachable right now
+    for node in list(_nodes(timestamp)):
+        for attestation in list(node.attestations):
+            if not isinstance(attestation, PendingAttestation):
+                continue
+            try:
+                result = RemoteCalendar(attestation.uri).get_timestamp(node.msg, timeout=CALENDAR_TIMEOUT)
+                node.merge(result)
+            except Exception:
+                continue  # still pending at this calendar, or it's unreachable right now
     after = serialize_ots(digest, timestamp)
     return before != after

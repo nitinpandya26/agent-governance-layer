@@ -68,6 +68,42 @@ test_unverified_kyc_is_denied if {
 	}
 }
 
+test_restricted_country_is_denied_case_insensitively if {
+	req := object.union(base_request, {"destination_country": "iran"})
+	result.outcome == "deny" with input as {
+		"request": req,
+		"context": base_context,
+		"proposed_action": base_action,
+	}
+}
+
+test_restricted_category_is_denied_case_insensitively if {
+	req := object.union(base_request, {"category": "Shell_Company_Transfer"})
+	result.outcome == "deny" with input as {
+		"request": req,
+		"context": base_context,
+		"proposed_action": base_action,
+	}
+}
+
+test_non_positive_amount_is_denied if {
+	req := object.union(base_request, {"amount": -50000})
+	result.outcome == "deny" with input as {
+		"request": req,
+		"context": base_context,
+		"proposed_action": base_action,
+	}
+}
+
+test_zero_amount_is_denied if {
+	req := object.union(base_request, {"amount": 0})
+	result.outcome == "deny" with input as {
+		"request": req,
+		"context": base_context,
+		"proposed_action": base_action,
+	}
+}
+
 test_missing_required_tool_call_is_denied if {
 	action := object.union(base_action, {"tools_called": ["lookup_customer"]})
 	result.outcome == "deny" with input as {

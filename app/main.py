@@ -1,9 +1,10 @@
 import sys
 from pathlib import Path
+from uuid import UUID
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from fastapi import FastAPI, Form, Request
+from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -80,8 +81,17 @@ def submit_request(
     return RedirectResponse(url=f"/runs/{result['run_id']}", status_code=303)
 
 
+def _validate_run_id(run_id: str) -> None:
+    """Same non-UUID-crashes-the-DB-query gap as app/api.py's _validate_run_id."""
+    try:
+        UUID(run_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="run not found")
+
+
 @app.get("/runs/{run_id}")
 def run_detail(request: Request, run_id: str):
+    _validate_run_id(run_id)
     trace = get_trace(run_id)
     return templates.TemplateResponse(
         request, "run_detail.html", {"run_id": run_id, "trace": trace}
@@ -98,12 +108,14 @@ def escalations_list(request: Request):
 
 @app.post("/escalations/{run_id}/resolve")
 def escalations_resolve(run_id: str):
+    _validate_run_id(run_id)
     resolve_escalation(run_id)
     return RedirectResponse(url="/escalations", status_code=303)
 
 
 @app.get("/runs/{run_id}/verify")
 def run_verify(request: Request, run_id: str):
+    _validate_run_id(run_id)
     trace = get_trace(run_id)
     valid = verify_chain(run_id)
     return templates.TemplateResponse(

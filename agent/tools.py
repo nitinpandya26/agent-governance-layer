@@ -34,5 +34,10 @@ def get_account_balance(customer_id: str) -> dict:
 
 
 def check_country_restriction(country: str) -> dict:
-    """Returns whether a destination country is on the restricted list."""
-    return {"country": country, "restricted": country in RESTRICTED_COUNTRIES}
+    """Returns whether a destination country is on the restricted list.
+    Matches case-insensitively, same as the authoritative check in
+    policies/decision.rego - this tool result only informs the agent's own
+    reasoning (the policy gate re-derives restriction from the raw request,
+    not from this result), but it should still tell the truth when a user
+    types "iran" instead of "Iran"."""
+    return {"country": country, "restricted": country.lower() in {c.lower() for c in RESTRICTED_COUNTRIES}}

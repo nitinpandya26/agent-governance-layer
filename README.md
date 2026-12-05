@@ -37,15 +37,11 @@ logged side by side. A small web UI (FastAPI + Jinja) lets you browse every
 run's full trace, verify its hash chain, and work an escalation queue of
 runs waiting on human review.
 
-**Current status:** Phase 1 and Phase 2 complete - core agent loop,
-hash-chained audit trail with an external anchor, and OPA policy gate with
-escalation queue, all running locally end to end. Phase 3 (OpenTimestamps +
-React dashboard) is built: the backend/API/OTS pieces are exercised directly
-(see "Why the hash chain matters" and `scripts/_ots.py`), but the dashboard
-itself hasn't been built-and-clicked-through yet in this environment, since
-it needs Node/npm to build (see "Running it locally") and this dev machine's
-shell doesn't have Node on its PATH. Treat it as code-complete, not yet
-run-verified, until that build happens once.
+**Current status:** Phases 1-3 complete and running locally end to end: core
+agent loop, hash-chained audit trail with external anchors (git and
+OpenTimestamps), OPA policy gate with escalation queue, and the React review
+dashboard. Not yet deployed, and there is **no authentication** anywhere in the
+app, so don't expose it to a network you don't trust.
 
 ## Scope: what this governs, and what it doesn't
 
@@ -169,7 +165,8 @@ Rules live in `policies/decision.rego`, a small, readable Rego file, not
 buried in application code. Only `approve` decisions are gated, since only
 approvals move money. Current rules:
 
-- Restricted destination country or category → deny
+- Restricted destination country or category (case-insensitive) → deny
+- Amount of zero or less → deny
 - KYC not verified → deny
 - Required evidence (KYC check, balance check, etc.) not called → deny
 - Amount above the auto-approve limit ($10,000) → escalate to a human
@@ -258,6 +255,13 @@ While iterating on the dashboard itself, `cd dashboard && npm run dev` runs it
 on its own dev server with hot reload, proxying `/api/*` to the FastAPI
 backend (see `dashboard/vite.config.ts`) - no rebuild-and-refresh loop needed.
 
+Run the Python tests (the integration tests need `docker compose up -d`; the
+OpenAI call is mocked, and test runs delete the rows they create):
+
+```bash
+uv run python -m pytest tests/unit tests/integration
+```
+
 Run the policy's own unit tests with the same OPA image used in Docker Compose:
 
 \`\`\`bash
@@ -288,15 +292,12 @@ uv run python scripts/upgrade_timestamps.py   # run again later; a stamp takes t
 
 - [x] Phase 1: Core agent loop + hash-chained audit trail with external anchor
 - [x] Phase 2: OPA policy-as-code enforcement + escalation queue
-- [x] Phase 3: OpenTimestamps external anchor + React dashboard (API and
-      aggregation verified live; the dashboard build itself needs a one-time
-      `npm install && npm run build` not yet run in this environment - see
-      "Current status" above). The "named case study" part of this line
-      actually belongs to a later, separate phase
-      (`docs/phase-8-case-study-outreach.md`, not yet on this roadmap list),
-      not to this one.
-- [ ] Phase 4: LLM-as-judge (stretch)
-- [ ] Phase 5: Distribution
+- [x] Phase 3: OpenTimestamps external anchor + React dashboard
+- [ ] Phase 4: Deployment, landing page, walkthrough video
+- [ ] Phase 5: OPA upgrade
+- [ ] Phase 6: Retrieval layer (stretch)
+- [ ] Phase 7: Observability (stretch)
+- [ ] Phase 8: Case study and outreach
 
 ## About
 
