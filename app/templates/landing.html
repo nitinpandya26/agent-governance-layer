@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Agent Governance Layer — governance and audit for AI agents{% endblock %}
+{% block content %}
+<div class="card" style="margin-bottom:1.5rem;">
+  <h2>Show what an AI agent did, why, and which policy applied</h2>
+  <p>Financial services firms are putting AI agents into real workflows. This project is a governance
+  and audit layer around one: every decision is logged to a hash-chained trail, checked against
+  policy-as-code before it counts, and can be reconstructed later.</p>
+  <p>
+    {% if request.state.user %}
+      <a class="btn" href="/dashboard" style="text-decoration:none;">Open the live demo</a>
+    {% else %}
+      <a class="btn" href="/login?next=/dashboard" style="text-decoration:none;">Sign in with Google to view the demo</a>
+    {% endif %}
+  </p>
+  <p><small>The demo uses synthetic data and is view-only. Signing in stores your name, email address and
+  page-view counts, used only to count visitors.</small></p>
+</div>
+
+{% if video_url %}
+<div class="card" style="margin-bottom:1.5rem;">
+  <h3>Walkthrough</h3>
+  <iframe src="{{ video_url }}" title="Walkthrough video" style="width:100%; aspect-ratio:16/9; border:0;" allowfullscreen></iframe>
+</div>
+{% endif %}
+
+<div class="card" style="margin-bottom:1.5rem;">
+  <h3>Architecture</h3>
+  <img src="/static/architecture.png" alt="Request flows through FastAPI and a LangGraph agent into a hash-chained Postgres log, then an OPA policy gate that allows, escalates or denies" style="width:100%; height:auto;">
+</div>
+
+<div class="card">
+  <h3>Scope</h3>
+  <p>This governs the <em>decision</em>: whether an agent should be allowed to take an action. It does not
+  enforce execution-time identity or authority.</p>
+  <h3>Links</h3>
+  <ul>
+    <li><a href="https://github.com/nitinpandya26/agent-governance-layer">Source code on GitHub</a></li>
+    {% for title, url in articles %}<li><a href="{{ url }}">{{ title }}</a></li>{% endfor %}
+    <li><a href="https://www.linkedin.com/in/nitinpandya/">Nitin Pandya on LinkedIn</a></li>
+  </ul>
+  <p style="margin-bottom:0;"><small>Built in public as part of a willingness to contribute to the AI and Data Product community.</small></p>
+</div>
+{% endblock %}

@@ -21,7 +21,7 @@ export default function App() {
           <NavLink to="/trend" className={({ isActive }) => (isActive ? "active" : "")}>
             Override rate
           </NavLink>
-          <a href="/" className="back-link">
+          <a href="/runs" className="back-link">
             &larr; Back to app
           </a>
         </nav>

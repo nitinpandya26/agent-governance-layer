@@ -1,0 +1,13 @@
+**
+!pyproject.toml
+!uv.lock
+!agent
+!app
+!audit
+!policies
+!scripts
+!deploy
+!dashboard
+dashboard/node_modules
+app/static/dashboard
+**/__pycache__
